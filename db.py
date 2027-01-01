@@ -4,11 +4,11 @@ def save_position(mmsi, lat, lon, sog, source_time, arrival_time, latency_second
     conn = sqlite3.connect("sentinel.db")
     conn.execute("""
                  CREATE TABLE IF NOT EXISTS positions(
-                     mmsi INTEGER, lat REAL, lon REAL, sog REAL, source_time TEXT, arrival_time TEXT, latency_seconds REAL)
+                     id INTEGER PRIMARY KEY AUTOINCREMENT, mmsi INTEGER, lat REAL, lon REAL, sog REAL, source_time TEXT, arrival_time TEXT, latency_seconds REAL, UNIQUE(mmsi, source_time))
                  """)
     conn.execute(
-        "INSERT INTO positions VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (mmsi, lat, lon, sog, source_time, arrival_time, latency_seconds),
+        "INSERT OR IGNORE INTO positions (mmsi, lat, lon, sog, source_time, arrival_time, latency_seconds) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (mmsi, lat, lon, sog, source_time, arrival_time, latency_seconds)
     )
     conn.commit()
     conn.close()

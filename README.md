@@ -25,6 +25,17 @@ Ships broadcast position, speed, and direction through AIS. That data arrives la
 
 Lesson from Day 1: the first record was a moored ship with 995 seconds of latency, and the first moving ship was stale at 6135 seconds. Freshest moving ship gave 34 seconds. Data selection changes the result.
 
+## Day 2, Jan 1, 2027
+
+- Saved many moving ships per fetch instead of one ship. Test run saved 101 fresh rows.
+- Added dedupe with `UNIQUE(mmsi, source_time)` and `INSERT OR IGNORE`. Same ship, same broadcast time, duplicate row is ignored with no crash.
+- Added fresh filter: latency under 300 seconds only. Stale snapshot rows with latency over 80000 seconds are skipped.
+- Added speed filter: `sog` under 60 only. AIS code 102.3 means speed not available, not a real ship speed.
+- Added SQL queries in `show_rows.py`: fastest 5 ships with `ORDER BY sog DESC LIMIT 5`, and average latency with `AVG(latency_seconds)`.
+- Test result: fastest believable ships were 22.5, 21.7, 18.7, and 18.5 knots. Average latency was 113.1 seconds in that run.
+
+Lesson from Day 2: live data is messy. Dedupe, freshness, and placeholder codes must be handled before statistics mean anything.
+
 ## Files
 
 - `fetch_one.py` gets one live ship record and measures latency.

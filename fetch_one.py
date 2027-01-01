@@ -22,25 +22,22 @@ moving = [
     if ship["properties"]["sog"] > 1
 ]
 
-first = max(
-    moving, key=lambda ship: ship["properties"]["timestampExternal"]
-)
-
-print("arrival time UTC:", datetime.now(timezone.utc).isoformat())
-print(json.dumps(first, indent=2))
-
-props = first["properties"]
-source_time = datetime.fromtimestamp(props["timestampExternal"] / 1000, timezone.utc)
-arrival_time = datetime.now(timezone.utc)
-latency_seconds = (arrival_time - source_time).total_seconds()
-
-print("source time UTC:", source_time.isoformat())
-print("arrival time UTC:", arrival_time.isoformat())
-print("latency seconds:", latency_seconds)
-
-lon, lat = first["geometry"]["coordinates"]
-save_position(
-    props["mmsi"], lat, lon, props["sog"],
-    source_time.isoformat(), arrival_time.isoformat(), latency_seconds
-)
-print("saved to sentinel.db")
+count = 0
+for ship in moving:
+    props = ship["properties"]
+    source_time = datetime.fromtimestamp(props["timestampExternal"] / 1000, timezone.utc)
+    arrival_time = datetime.now(timezone.utc)
+    latency_seconds = (arrival_time - source_time).total_seconds()
+    if latency_seconds > 300:
+        continue
+    if props["sog"] >= 60:
+        continue
+    lon, lat = ship["geometry"]["coordinates"]
+    save_position(
+        props["mmsi"], lat, lon, props["sog"],
+        source_time.isoformat(), arrival_time.isoformat(), latency_seconds
+    )
+    count += 1
+    
+print("moving ships tried to save:", count)
+print("saved to sentinel.db, duplicates ignored")
